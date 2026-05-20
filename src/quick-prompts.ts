@@ -1,3 +1,5 @@
+import { mountInExtensionInputToolbar } from './input-toolbar';
+
 const SELECTOR_ID = 'gemini-quick-prompt-selector';
 const PLACEHOLDER = '-- クイック --';
 
@@ -106,20 +108,11 @@ function injectSelector(): void {
 
   wrapper.appendChild(select);
 
-  const deepDiveSelector = document.getElementById('gemini-deep-dive-mode-selector');
-  if (deepDiveSelector?.parentElement) {
-    deepDiveSelector.parentElement.insertBefore(wrapper, deepDiveSelector.nextSibling);
-    return;
-  }
-
-  const trailing = document.querySelector<HTMLElement>('.trailing-actions-wrapper');
-  if (trailing) {
-    const modelPicker = trailing.querySelector('.model-picker-container');
-    if (modelPicker) {
-      trailing.insertBefore(wrapper, modelPicker);
-    } else {
-      trailing.insertBefore(wrapper, trailing.firstChild);
-    }
+  if (
+    mountInExtensionInputToolbar(wrapper, {
+      afterElementId: 'gemini-deep-dive-mode-selector',
+    })
+  ) {
     return;
   }
 

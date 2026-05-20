@@ -1,3 +1,4 @@
+import { mountInExtensionInputToolbar } from '../input-toolbar';
 import { DEFAULT_DEEP_DIVE_MODES, type DeepDiveMode } from './types';
 
 export function injectModeSelector(): void {
@@ -35,31 +36,8 @@ export function injectModeSelector(): void {
 
       wrapper.appendChild(select);
 
-      const addButton = document.querySelector<HTMLElement>(
-        'button[aria-label*="ファイル"], button[aria-label*="追加"]'
-      );
-      const toolsButton = document.querySelector<HTMLElement>(
-        'button[aria-label*="ツール"], button[aria-label*="Tool"]'
-      );
-      const insertAfter = toolsButton || (addButton && addButton.nextElementSibling as HTMLElement | null);
-      if (insertAfter && insertAfter.parentElement) {
-        insertAfter.parentElement.insertBefore(wrapper, insertAfter.nextSibling);
-      } else {
-        const inputArea = document.querySelector<HTMLElement>(
-          'div[contenteditable="true"][role="textbox"]'
-        );
-        if (inputArea) {
-          const parent =
-            inputArea.closest('form') ||
-            inputArea.parentElement?.parentElement;
-          if (parent) {
-            parent.insertBefore(wrapper, parent.firstChild);
-          } else {
-            document.body.appendChild(wrapper);
-          }
-        } else {
-          document.body.appendChild(wrapper);
-        }
+      if (!mountInExtensionInputToolbar(wrapper)) {
+        document.body.appendChild(wrapper);
       }
 
       const urlParams = new URLSearchParams(location.search);

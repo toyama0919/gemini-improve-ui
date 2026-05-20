@@ -62,14 +62,21 @@ export const DEEP_DIVE_CSS = `
     blockquote[data-path-to-node] {
       padding-top: 40px;
     }
+    .gemini-improve-ui-input-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      max-width: min(var(--chat-max-width, 900px), 100%);
+      box-sizing: border-box;
+      padding: 0 4px 8px;
+    }
     .gemini-deep-dive-mode-selector {
       display: inline-flex !important;
       align-items: center;
-      padding: 0 8px;
-      margin: 0 4px;
       flex-shrink: 0;
       white-space: nowrap;
-      vertical-align: middle;
     }
     body > .gemini-deep-dive-mode-selector {
       position: fixed;
@@ -85,7 +92,8 @@ export const DEEP_DIVE_CSS = `
       font-size: 13px;
       color: #5f6368;
       cursor: pointer;
-      max-width: 100px;
+      min-width: 7rem;
+      max-width: 12rem;
     }
     .gemini-deep-dive-mode-selector select:hover {
       border-color: #1a73e8;
