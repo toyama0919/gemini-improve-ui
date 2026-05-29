@@ -19,6 +19,16 @@ import {
   openSelectedHistory,
 } from './history';
 import {
+  isMapMode,
+  isMapSelectionMode,
+  enterMapSelectionMode,
+  exitMapSelectionMode,
+  moveMapUp,
+  moveMapDown,
+  openSelectedMapItem,
+  getSelectedConversationContainer,
+} from './map';
+import {
   isSearchPage,
   moveSearchResultUp,
   moveSearchResultDown,
@@ -148,7 +158,12 @@ function handleChatPageKeydown(event: KeyboardEvent): boolean {
     const actionButtons = getAllActionButtons();
     const hasResponses = actionButtons.length > 0;
 
-    if (isHistorySelectionMode()) {
+    if (isMapSelectionMode()) {
+      // map mode → history mode
+      exitMapSelectionMode();
+      enterHistorySelectionMode();
+    } else if (isHistorySelectionMode()) {
+      // history mode → textarea
       exitHistorySelectionMode();
       focusTextarea();
     } else if (isInInput) {
@@ -158,6 +173,8 @@ function handleChatPageKeydown(event: KeyboardEvent): boolean {
           targetIndex = actionButtons.length - 1;
         }
         actionButtons[targetIndex].focus();
+      } else if (isMapMode() && enterMapSelectionMode()) {
+        // entered map selection mode
       } else {
         enterHistorySelectionMode();
       }
@@ -172,7 +189,11 @@ function handleChatPageKeydown(event: KeyboardEvent): boolean {
           (btn) => btn === focusedElement
         );
         if (currentIndex !== -1) lastFocusedActionButtonIndex = currentIndex;
-        enterHistorySelectionMode();
+        if (isMapMode() && enterMapSelectionMode()) {
+          // entered map selection mode
+        } else {
+          enterHistorySelectionMode();
+        }
       } else {
         focusTextarea();
       }
@@ -180,10 +201,44 @@ function handleChatPageKeydown(event: KeyboardEvent): boolean {
     return true;
   }
 
+  if (isMapSelectionMode() && isShortcut(event, 'chat.historyExit')) {
+    event.preventDefault();
+    exitMapSelectionMode();
+    focusTextarea();
+    return true;
+  }
+
   if (isHistorySelectionMode() && isShortcut(event, 'chat.historyExit')) {
     event.preventDefault();
     exitHistorySelectionMode();
     return true;
+  }
+
+  if (isMapSelectionMode()) {
+    if (isShortcut(event, 'chat.historyUp')) {
+      event.preventDefault();
+      moveMapUp();
+      return true;
+    }
+    if (isShortcut(event, 'chat.historyDown')) {
+      event.preventDefault();
+      moveMapDown();
+      return true;
+    }
+    if (isShortcut(event, 'chat.historyOpen')) {
+      event.preventDefault();
+      const container = getSelectedConversationContainer();
+      openSelectedMapItem();
+      if (container) {
+        const allButtons = getAllActionButtons();
+        const firstInTurn = allButtons.find((btn) => container.contains(btn));
+        if (firstInTurn !== undefined) {
+          lastFocusedActionButtonIndex = allButtons.indexOf(firstInTurn);
+        }
+      }
+      focusTextarea();
+      return true;
+    }
   }
 
   if (isShortcut(event, 'chat.scrollUp')) {

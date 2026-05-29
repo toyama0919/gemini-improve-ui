@@ -3,6 +3,8 @@
 import { getMapPanelCss, MAP_BODY_CLASS } from './styles/mapPanel';
 
 let mapMode = false;
+let mapSelectionMode = false;
+let mapSelectionIndex = -1;
 const MAP_PANEL_ID = 'gemini-map-panel';
 const MAP_STYLE_ID = 'gemini-map-styles-v3';
 
@@ -185,6 +187,74 @@ function refreshMap(): void {
   setupIntersectionObserver();
 }
 
+export function isMapMode(): boolean {
+  return mapMode;
+}
+
+export function isMapSelectionMode(): boolean {
+  return mapSelectionMode;
+}
+
+function highlightMapItem(index: number): void {
+  const buttons = getMapButtons();
+  if (buttons.length === 0) return;
+
+  mapSelectionIndex = Math.max(0, Math.min(index, buttons.length - 1));
+
+  buttons.forEach((btn) => {
+    btn.style.outline = '';
+    btn.style.outlineOffset = '';
+  });
+
+  const selected = buttons[mapSelectionIndex];
+  if (selected) {
+    selected.style.outline = '2px solid #1a73e8';
+    selected.style.outlineOffset = '-2px';
+    selected.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+  }
+}
+
+/** Returns false if the map has no items and mode could not be entered. */
+export function enterMapSelectionMode(): boolean {
+  const buttons = getMapButtons();
+  if (buttons.length === 0) return false;
+  mapSelectionMode = true;
+  const startIndex = visibleTurns.size > 0 ? Math.min(...visibleTurns) : 0;
+  highlightMapItem(startIndex);
+  return true;
+}
+
+export function getSelectedConversationContainer(): HTMLElement | null {
+  if (mapSelectionIndex < 0) return null;
+  const containers = getConversationContainers();
+  return containers[mapSelectionIndex] ?? null;
+}
+
+export function exitMapSelectionMode(): void {
+  mapSelectionMode = false;
+  mapSelectionIndex = -1;
+  const buttons = getMapButtons();
+  buttons.forEach((btn) => {
+    btn.style.outline = '';
+    btn.style.outlineOffset = '';
+  });
+}
+
+export function moveMapUp(): void {
+  highlightMapItem(mapSelectionIndex - 1);
+}
+
+export function moveMapDown(): void {
+  highlightMapItem(mapSelectionIndex + 1);
+}
+
+export function openSelectedMapItem(): void {
+  const buttons = getMapButtons();
+  if (!buttons[mapSelectionIndex]) return;
+  buttons[mapSelectionIndex].click();
+  exitMapSelectionMode();
+}
+
 export function showMap(): void {
   injectMapStyles();
 
@@ -202,6 +272,7 @@ export function showMap(): void {
 }
 
 export function resetMapMode(): void {
+  exitMapSelectionMode();
   stopChatObserver();
   stopIntersectionObserver();
 
