@@ -49,13 +49,15 @@ ensure_debug_chrome() {
   fi
 
   mkdir -p "${CHROME_USER_DIR}"
+  # --enable-unsafe-extension-debugging is needed in Chrome 126+ to load
+  # unpacked extensions (--load-extension) with content scripts injected.
   local CHROME_ARGS=(
     "--user-data-dir=${CHROME_USER_DIR}"
     "--remote-debugging-port=${CHROME_DEBUG_PORT}"
     "--load-extension=${ext_dir}"
+    "--enable-unsafe-extension-debugging"
     "https://gemini.google.com/app"
   )
-
   "${CHROME_BINARY}" "${CHROME_ARGS[@]}" > /dev/null 2>&1 &
   CHROME_PID=$!
   echo ${CHROME_PID} > "${PID_FILE}"
@@ -110,7 +112,23 @@ start_chrome() {
 
 start_dev() {
   echo -e "${GREEN}Starting WXT dev server (hot reload)...${NC}"
-  npm run dev &
+
+  if check_debug_chrome; then
+    echo -e "${YELLOW}Restarting Chrome to load dev extension...${NC}"
+    stop_chrome
+    local i=0
+    while check_debug_chrome && [ "$i" -lt 20 ]; do
+      sleep 0.25
+      i=$((i + 1))
+    done
+  fi
+
+  # Remove stale manifest so the wait loop below always waits for a fresh build.
+  rm -f "${EXTENSION_DEV_DIR}/manifest.json"
+
+  # Start WXT in background. Feed stdin from "tail -f /dev/null" so WXT's
+  # readline never gets EOF and the process stays alive.
+  npm run dev < <(tail -f /dev/null) &
   local wxt_pid=$!
 
   echo -e "${YELLOW}Waiting for ${EXTENSION_DEV_DIR}...${NC}"
@@ -125,13 +143,10 @@ start_dev() {
     exit 1
   fi
 
-  # Chrome must load chrome-mv3-dev (WXT reloads that folder, not chrome-mv3).
-  if check_debug_chrome; then
-    echo -e "${YELLOW}Restarting Chrome to load dev extension...${NC}"
-    stop_chrome
-    sleep 1
-  fi
+  # Small delay to let the WebSocket dev server fully start before Chrome connects.
+  sleep 0.5
 
+  # Start Chrome AFTER the dev server is ready so the service worker can connect.
   ensure_debug_chrome "${EXTENSION_DEV_DIR}" || exit 1
 
   echo -e "${YELLOW}DevTools MCP: http://localhost:${CHROME_DEBUG_PORT}${NC}"
