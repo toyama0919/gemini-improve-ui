@@ -33,6 +33,7 @@ import {
   moveSearchResultUp,
   moveSearchResultDown,
   openSelectedSearchResult,
+  toggleSearchPage,
 } from './search';
 import { saveNote } from './export';
 import { focusQuickPromptSelector, isQuickPromptFocused } from './quick-prompts';
@@ -329,6 +330,13 @@ export function initializeKeyboardHandlers(): void {
       'keydown',
       (event) => {
         if ((document as Record<string, unknown>)[KEYBOARD_HANDLER_KEY] !== version) return;
+        if ((event.metaKey || event.ctrlKey) && event.code === 'End') {
+          event.preventDefault();
+          event.stopPropagation();
+          event.stopImmediatePropagation();
+          toggleSearchPage();
+          return;
+        }
         if (isSearchPage()) {
           handleSearchPageKeydown(event);
           return;
