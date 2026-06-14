@@ -235,6 +235,9 @@ function handleChatPageKeydown(event: KeyboardEvent): boolean {
         const firstInTurn = allButtons.find((btn) => container.contains(btn));
         if (firstInTurn !== undefined) {
           lastFocusedActionButtonIndex = allButtons.indexOf(firstInTurn);
+          // Move the deep dive cursor to the jumped-to turn so it follows the map jump.
+          firstInTurn.focus();
+          return true;
         }
       }
       focusTextarea();
